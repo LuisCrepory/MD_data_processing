@@ -6,29 +6,30 @@ Este repositório reúne as funções de pós-processamento desenvolvidas para a
 
 O objetivo é converter os campos simulados em indicadores quantitativos que permitam avaliar:
 
-- A evolução temporal da temperatura em posições específicas.
-- A temperatura média e a heterogeneidade térmica dentro da célula tumoral.
-- O volume de ferrofluido presente na célula.
-- A distribuição espacial do ferrofluido e sua dispersão para fora da região tumoral.
+- [X] A evolução temporal da temperatura na região tumoral.
+- [X] A evolução temporal da concentração de ferrofluido na região tumoral.
+- [X] A temperatura média e a heterogeneidade térmica dentro da região tumoral.
+- [X] O volume de ferrofluido presente na célula.
+- [X] A distribuição espacial do ferrofluido e sua dispersão para fora da região tumoral.
 
-A análise utiliza os campos `T` (temperatura), `corr` (concentração relativa de ferrofluido) e `ID` (identificação espacial da célula tumoral).
+O software OpenFoam utiliza campos para descrever o espaço: `T` (temperatura); `corr` (concentração relativa de ferrofluido); `ID` (identificação espacial da célula tumoral).
 
 ## 2. Parâmetros de referência
 
-| Parâmetro | Símbolo | Valor |
-|---|---|---:|
-| Raio da célula tumoral | $R_{cell}$ | $0,005$ $m$ |
-| Raio inicial do ferrofluido | $R_{f,0}$ | $0,00287$ $m$|
-| Espessura do domínio | $h$ | 0,01 $m$ |
-| Temperatura inicial de referência | $T_0$ | $308$ $K$ |
+Aqui temos algum dados "ideias" do sistema que vão servir de validação inicial para as funções de pós-processamento:
+
+| Parâmetro | Símbolo | Valor | Unidade |
+|---|---|:---:|:---:|
+| Raio da célula tumoral | $R_{cell}$ | $0,005$ | $m$ |
+| Raio inicial do ferrofluido | $R_{f,0}$ | $0,00287$ | $m$|
+| Espessura do domínio | $h$ | 0,01 | $m$ |
+| Temperatura inicial de referência | $T_0$ | $308$ | $K$ |
 
 Os volumes teóricos são calculados considerando uma geometria cilíndrica:
 
-$V_{cell}=\pi R_{cell}^{2}h$
+$V_{cell}=\pi R_{cell}^{2}h=7.854\times10^{-7}$
 
-$V_{f,i}=\pi R_{f,i}^{2}h$
-
-Esses valores servem como referência para verificar a consistência geométrica e numérica dos resultados simulados.
+$V_{f,i}=\pi R_{f,i}^{2}h=2.5877\times10^{-7}$
 
 ## 3. Estratégia de pós-processamento
 
@@ -54,19 +55,20 @@ Essa operação utiliza `ID` como máscara espacial. Para um campo binário, com
 
 As integrais dos campos auxiliares permitem obter:
 
-$T_{cell}=\int_{G}TIDdV$
+$T_{Vol,cell}=\int_{G}(TID)dV$
 
-$V_{ff,cell}=\int_{ID}corrIDdV$
+$V_{ff,cell}=\int_{ID}(corrID)dV$
 
 O volume efetivo da célula é calculado por:
 
-$V_{ff,cell}=\int_{G}IDdV$
+$V_{ff,cell}=\int_{G}(ID)dV$
 
 Assim, a temperatura média na célula é:
 
 $$
 \overline{T}_{cell} =
-\frac{\int_{G} TID\,dV}{V_{cell}}
+\frac{\int_{G}(TID)dV}{V_{cell}}=
+\frac{T_{Vol,cell}}{V_{cell}}
 $$
 
 E a fração do volume da célula ocupada pelo ferrofluido é:
@@ -88,9 +90,9 @@ Em que $\sigma$ é o desvio padrão e $\overline{x}$ é a média.
 
 A partir do CoV e das médias correspondentes, o desvio padrão pode ser calculado por:
 
-$
+$$
 \sigma_T=CoV_T\cdot\overline{T}_{cell}
-$
+$$
 
 O mesmo princípio pode ser aplicado à concentração de ferrofluido, desde que o CoV seja calculado sobre a região de interesse apropriada.
 
@@ -103,8 +105,8 @@ O conjunto de resultados necessário para a análise é:
 | Indicador | Método de obtenção | Finalidade |
 |---|---|---|
 | Temperatura nas probes | Função `probes` | Monitoramento térmico local |
-| Volume da célula | $\int ID\,dV$ | Normalização das integrais |
-| Integral de temperatura na célula | $\int TID\,dV$ | Cálculo da temperatura média |
+| Volume da célula | $\int(ID)dV$ | Normalização das integrais |
+| Integral de temperatura na célula | $\int_ (TID)dV$ | Cálculo da temperatura média |
 | Volume de ferrofluido na célula | $\int corrID\,dV$ | Quantificação do ferrofluido retido |
 | CoV da temperatura na célula | Estatística restrita à célula | Avaliação da uniformidade térmica |
 | CoV do ferrofluido na célula | Estatística restrita à célula | Avaliação da uniformidade da concentração |
